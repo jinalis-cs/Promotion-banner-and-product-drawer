@@ -1,0 +1,27 @@
+<div class="product_overlay"></div>
+<div class="product_drawer_main">
+  <div class="product_drawer_inner">
+    <div class="product_close">
+      <a href="#">
+        <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 16 16"><path fill="#000" d="m3.5 2.086l4.5 4.5l4.5-4.5L13.914 3.5L9.414 8l4.5 4.5l-1.414 1.414l-4.5-4.5l-4.5 4.5L2.086 12.5l4.5-4.5l-4.5-4.5z"/></svg>
+      </a>
+    </div>
+    <div class="product_drawer_title">
+      <h2>{{ custom_img_title }}</h2>
+      <p>{{ custom_img_desc }}</p>
+    </div>
+    <div class="product_drawer_grid_wpr">
+      <div class="product_drawer_grid">
+        <div class="grid grid--uniform">          
+        {% for product in meta_product_list.value %}          
+          {%- render 'product-grid-item',
+            product: product,
+            per_row: per_row,
+            quick_shop_enable: quick_shop_enable
+          -%}
+        {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

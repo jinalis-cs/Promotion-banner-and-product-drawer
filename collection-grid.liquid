@@ -1,0 +1,293 @@
+{% comment %}
+Snippet Arguments
+- collection: Liquid 'collection' or 'search' object
+- items: Paginated 'collection.products' or 'search.results' list. Cannot be pulled from the the 'collection' object passed in above
+- enable_sidebar: boolean
+- filter_style: 'sidebar' or 'drawer'
+- enable_sort: boolean
+- enable_collection_count
+- per_row
+- mobile_flush_grid
+- quick_shop_enable
+{% endcomment %}
+
+{% liquid
+  if collection.products
+    assign count = collection.products_count
+    assign count_label = 'collections.general.items_with_count'
+  endif
+
+  if collection.results
+    assign count = collection.results_count
+    assign count_label = 'general.search.result_count'
+  endif
+
+  assign filters = collection.filters
+  assign sort_by = collection.sort_by
+  assign default_sort_by = collection.default_sort_by
+  assign sort_options = collection.sort_options
+  assign current_filter_size = 0
+
+  for filter in filters
+    assign current_filter_size = current_filter_size | plus: filter.active_values.size
+  endfor
+%}
+
+<div class="collection-grid__wrapper">
+  <div class="collection-filter">
+    <div class="collection-filter__item collection-filter__item--drawer">
+      <button
+        type="button"
+        class="js-drawer-open-collection-filters btn btn--tertiary{% unless current_filter_size == 0 %} btn--tertiary-active{% endunless %} wd-collection-filters filter__border-remove"
+        aria-controls="FilterDrawer">
+          <svg aria-hidden="true" focusable="false" role="presentation" class="icon icon-filter" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" id="Layer_1" x="0px" y="0px" viewBox="0 0 56.6 34.7" style="enable-background:new 0 0 56.6 34.7;" xml:space="preserve">
+            <style type="text/css">
+              .st0{fill:#F1DAD0;}
+              .st1{fill:none;stroke:#E6907F;stroke-miterlimit:10;}
+              .st2{fill:none;stroke:#E6907F;stroke-width:0.6417;stroke-miterlimit:10;}
+              .st3{fill:none;stroke:#EBDAD0;stroke-miterlimit:10;}
+              .st4{fill:#ECDBD1;}
+              .st5{fill:#575757;}
+              .st6{fill:none;stroke:#ECDBD1;stroke-width:0.8946;stroke-miterlimit:10;}
+              .st7{fill:#53575A;}
+              .st8{fill:#E69E8E;}
+              .st9{fill:none;stroke:#53575A;stroke-width:0.75;stroke-miterlimit:10;}
+              .st10{fill:#FFFFFF;}
+              .st11{fill:none;stroke:#53575A;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:10;}
+              .st12{fill:#FFFFFF;stroke:#53575A;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:10;}
+            </style>
+            <line class="st11" x1="2.2" y1="7.6" x2="54.4" y2="7.6"/>
+            <line class="st11" x1="2.2" y1="27" x2="54.4" y2="27"/>
+            <circle class="st12" cx="12.8" cy="7.8" r="4.7"/>
+            <circle class="st12" cx="43.5" cy="27" r="4.7"/>
+            </svg>
+          {{ 'collections.filters.title_tags' | t }}
+          {%- if current_filter_size > 0 -%}
+              ({{ current_filter_size }})
+          {%- endif -%}
+      </button>
+    </div>
+
+    
+
+    <div class="collection-filter__item collection-filter__item--sort">
+      
+      <div class="collection-filter__item collection-filter__item--count small--hide ">
+        {%- if enable_collection_count -%} 
+
+          {% if request.locale.name == 'עברית' %}
+            <div class="product_count_col">
+              {{ count_label | t: count: count }}<span>{{ count }}</span>
+            </div>
+          {% else %}
+              {{ count_label | t: count: count }}
+          {% endif %}
+          
+        {%- endif -%}
+      </div>
+      
+        <div class="collection-filter__sort-container">
+        {%- assign sort_by = sort_by | default: default_sort_by -%}
+        <label for="SortBy" class="hidden-label">{{ 'collections.sorting.title' | t }}</label>
+        <select class="filter__border-remove" name="SortBy" id="SortBy" data-default-sortby="{{ default_sort_by }}">
+          <option value="title-ascending"{% if sort_by == default_sort_by %} selected="selected"{% endif %}>{{ 'collections.sorting.title' | t }}</option>
+          {%- for option in sort_options -%}
+          <option value="{{ option.value }}"{% if option.value == sort_by %} selected="selected"{% endif %}>
+            {% if option.name == 'Relevance' %}
+              רלוונטיות
+            {% elsif option.name == 'Price, low to high' %}
+         מחיר, מהנמוך לגבוה
+              {% elsif option.name == 'Price, high to low' %}
+              מחיר, מהגבוה לנמוך
+              {% else %}
+              {{ option.name }}
+              {% endif %}
+            </option>
+          {%- endfor -%}
+        </select>
+        </div>
+    </div>
+  </div>
+              
+  {% if template contains 'collection' %}
+    {% if collection.metafields.custom.custom_image != blank %}
+      {% for meta_item in collection.metafields.custom.custom_image.value %}
+        {% assign custom_img_position = meta_item.position | plus: 0 %}
+        {% assign custom_img_title = meta_item.title | default: 'אהבת את הלוק?' %}
+        {% assign custom_img_desc = meta_item.description | default: 'הנה כל התכשיטים שהופכים אותו לסטיילינג המושלם! כנסי להכיר את התוספת המנצנצת לאוסף שלך ♡' %}
+        {% if custom_img_position == 0 %}
+            {% assign meta_productList = meta_item.products %}
+        {% else %}
+          {% if forloop.first %}
+            {% assign meta_productList = meta_item.products %}
+          {% endif %}
+        {% endif %}        
+        
+        {% capture metaProductsData %}
+          {% for product in meta_item.products.value %}          
+            {%- render 'product-grid-item',
+              product: product,
+              per_row: per_row,
+              quick_shop_enable: quick_shop_enable
+            -%}
+          {% endfor %}
+        {% endcapture %}        
+
+        {% if metaProductsData != blank %}
+          <script type="text/template" metaobject-index="{{ forloop.index }}"> 
+            {{metaProductsData | strip}}
+          </script>
+        {% endif %}
+      {% endfor %}
+      {% render 'product-drawer',meta_product_list: meta_productList, per_row: per_row, quick_shop_enable: quick_shop_enable ,custom_img_title: custom_img_title, custom_img_desc: custom_img_desc %}
+    {% endif %}
+  {% endif %}
+              
+  <div class="{% if enable_direction_rtl %}enable_direction_rtl{% endif %}  {% if template contains 'collection' %} custom_grid_main {% endif %} grid grid--uniform{% if mobile_flush_grid %} small--grid--flush{% endif %}"{% unless enable_collection_count %} data-scroll-to{% endunless %} id="more-collection">
+    {% if template contains 'collection' %}
+      {% for meta_item in collection.metafields.custom.custom_image.value %}
+        {% assign custom_img_position = meta_item.position | plus: 0 %}
+        {% if custom_img_position == 0 %}
+          {% render 'product-grid-custom-img',index: forloop.index, meta_item: meta_item %}
+        {% endif %}
+      {% endfor %}
+    {% endif %}
+    {%- for item in items -%}
+      {%- if item.object_type == 'product' -%}
+
+        <!-- CS - COSMOS DEV -->
+        {%- if item.metafields.seo.hidden == 1 or item.tags contains 'store-hidden' -%}{%- continue -%}{%- endif -%}
+        
+        {%- render 'product-grid-item',
+          product: item,
+          per_row: per_row,
+          quick_shop_enable: quick_shop_enable
+        -%}
+       
+        {% assign index_based_on_page = current_offset | plus: forloop.index %}   
+        {% if collection.metafields.custom.custom_image != blank %}
+          {% for meta_item in collection.metafields.custom.custom_image.value %}
+            {% assign custom_img_position = meta_item.position | plus: 0 %}
+            {% if index_based_on_page == custom_img_position %}
+                {% render 'product-grid-custom-img',index: forloop.index, meta_item: meta_item, img_pos: meta_item.product_grid_width %}
+            {% endif %}
+          {% endfor %}
+        {% endif %}
+
+        {% if collection.metafields.custom.shop_the_look_banner != blank %}
+          {% for meta_item in collection.metafields.custom.shop_the_look_banner.value %}
+            {% assign custom_img_position = meta_item.position | plus: 0 %}
+            {% if index_based_on_page == custom_img_position %}          
+                {% render 'product-grid-custom-shop-banner',index: forloop.index, meta_item: meta_item , img_pos: meta_item.product_grid_width %}
+            {% endif %}
+          {% endfor %}
+        {% endif %}
+      {%- else -%}
+        {%- render 'search-grid-item',
+          item: item,
+          per_row: per_row
+        %}
+      {%- endif -%}
+    {%- endfor -%}
+    {% if template contains 'collection' %}
+      {% if section.settings.show_more_btn != blank %}
+        <div class="view-all-btn text-center load-more-btn">
+          {% if pagination_next %}  
+          {% assign price = collection.products_count  %}
+          {% assign price_cart_total =  paginate_by | times: paginate_current_page  %}
+          {% assign price = price | times: 1 %}
+          {% assign price_cart_total = price_cart_total | times: 1 %}
+          {% assign width = '' %}
+          
+          {% if price_cart_total < price %}
+          {% assign remaining_price = price | minus: price_cart_total  %}
+          {% capture width %}
+          {{ price_cart_total | times: 100 | divided_by: price }}%
+          {% endcapture %}
+          {% else %}
+          {% capture width %}100%{% endcapture %}
+          {% endif %}
+            
+          <div class="productcount_inner">
+              <span class="count">{{ paginate_by | times: paginate_current_page }}</span> מתוך {{ collection.products_count }}
+          </div>
+          
+          <div class="more"> <a href="{{ pagination_next.url }}"></a></div>          
+          <div class="btn-outline show_more"><b>{{ section.settings.show_more_btn }}</b></div>  
+          {% endif %}
+        </div>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+
+{%- if enable_sidebar and filter_style != 'drawer' and collection.filters.size > 0 -%}
+{% comment %}
+  Sidebar enabled but not in drawer mode, only show filter button on mobile
+{% endcomment %}
+{% style %}
+@media screen and (min-width: 769px) {
+  .collection-filter__item--drawer {
+    display: none;
+  }
+  .collection-filter__item--count {
+    text-align: left;
+  }
+  html[dir="rtl"] .collection-filter__item--count {
+    text-align: right;
+  }
+}
+{% endstyle %}
+{%- endif -%}
+
+{%- if enable_sidebar == false or collection.filters.size == 0 -%}
+{% comment %}
+    Disable sidebar & filter features
+{% endcomment %}
+{% style %}
+.collection-filter__item--drawer {
+  display: none;
+}
+.collection-filter__item--count {
+  text-align: left;
+}
+html[dir="rtl"] .collection-filter__item--count {
+  text-align: right;
+}
+{% endstyle %}
+{%- endif -%}
+
+{%- unless enable_sort -%}
+{% style %}
+.collection-filter__sort-container {
+  display: none;
+}
+{% endstyle %}
+{%- endunless -%}
+
+
+<script>
+$('body').on('click', '.grid_custom_wpr', function(e) {
+  e.preventDefault();  
+  
+  let index = $(this).closest('.grid_custom').attr('metaobject-index');  
+  if($('script[metaobject-index="'+index+'"]').length > 0){      
+    let newHTML = $('script[metaobject-index="'+index+'"]').html();
+    $('.product_drawer_main').addClass('is-open');
+    $('.product_overlay').addClass('is-open');
+    $('body').addClass('is-open');
+    
+    $('.product_drawer_grid_wpr .grid--uniform').html(newHTML);
+  }
+});
+$('body').on('click', '.product_close, .product_overlay', function(e) {
+  e.preventDefault();
+  $('.product_drawer_main, .product_overlay, body').removeClass('is-open');
+});
+function replaceMetaProducts($this){
+  let index = $this.closest('.grid_custom').attr('metaobject-index');
+  let newHTML = $('script[metaobject-index="'+index+'"]').html();
+  $('.product_drawer_grid_wpr .grid--uniform').html(newHTML);
+}
+</script>
+                
